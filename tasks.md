@@ -188,7 +188,7 @@ Allowed models: Claude
 Depends on: T-006, T-013, T-014, T-015
 Milestone: M6
 Verify: go test ./core/...
-Status: open
+Status: done
 
 ## T-017: Week 6 validation fixtures
 Satisfies: R-032, R-033
@@ -199,7 +199,51 @@ Allowed models: Claude, Gemini Flash
 Depends on: T-016
 Milestone: M6
 Verify: go test ./core/...
-Status: open
+Status: done
+
+## T-041: Fault turns derived from chat spans
+Satisfies: R-011
+Inputs: core/score.go, core/faults.go, R-004, R-005
+Outputs: episode first_fault_turn, last_fault_turn and faults[].turn taken from the derived turn of the span carrying the fault event
+Done when: a fixture whose spanslo.fault.turn disagrees with the derived turn gives the derived value in first_fault_turn, last_fault_turn and faults[].turn, and turn_mismatches counts the disagreement; a triggered fault on the root span makes the run invalid with a reason naming the span; an untriggered fault takes its turn from spanslo.fault.turn, and a missing, non integer or below 1 value makes the run invalid with a reason naming spanslo.fault.turn
+Allowed models: Claude
+Depends on: T-016
+Milestone: M7
+Verify: go test ./core/...
+Status: done
+
+## T-042: Model surface recovery
+Satisfies: R-012
+Inputs: core/recovery.go, catalog surface field, T-011
+Outputs: the recovery search used by GroupEpisodes and ScoreRun dispatches on the fault surface, with no second entry point left unused: for a model surface fault the qualifying call is the next chat span after the fault turn with no error status and no later chat span with an error status; persistent rule as for tools. The fault turn comes from the derived turn of the span carrying the fault event (spanTurn), whether that span is a chat span or a tool call span; the tool based search is used only when the surface is not model
+Done when: tests show a model surface episode recovering through a later successful chat span, not recovering when a later chat span has an error status, and not recovering under persistent mode without a declared fallback; a model surface fault attached to a tool call span behaves the same; two model faults on one chat span group into one episode; turns_to_recover for a model episode is asserted; one ScoreRun test shows a model surface episode recovered end to end
+Allowed models: Claude
+Depends on: T-041
+Milestone: M7
+Verify: go test ./core/...
+Status: done
+
+## T-043: GroupRuns names and mode validation
+Satisfies: R-029, R-078
+Inputs: core/runs.go, core/faults.go, core/names.go
+Outputs: GroupRuns reads the run id attribute name from Names; ScoreRun rejects a present spanslo.mode outside none, single, burst, intermittent, persistent and none on a non baseline run or not none on a baseline run
+Done when: the names scan test finds no hardcoded run id attribute name in core/runs.go, and invalid-run tests cover an unknown mode, none on a faulted run and single on a baseline run, each with a reason naming spanslo.mode
+Allowed models: Claude
+Depends on: T-042
+Milestone: M7
+Verify: go test ./core/...
+Status: done
+
+## T-044: Week 6 fixtures through ScoreRun
+Satisfies: R-032, R-033
+Inputs: T-017 fixtures, week6_validation_test.go, T-041 to T-043
+Outputs: the T-017 fixtures run through ScoreRun and the evaluate helper that re-implements scoreEpisodes is deleted
+Done when: the unrelated tool run, the four mode fixtures and the excess retries fixture assert on the record returned by ScoreRun, and no test helper calls scoreEpisodes directly
+Allowed models: Claude
+Depends on: T-043
+Milestone: M7
+Verify: go test ./core/...
+Status: done
 
 ## T-018: Aggregation and baselines
 Satisfies: R-034, R-035, R-036
@@ -210,7 +254,7 @@ Allowed models: Claude
 Depends on: T-016
 Milestone: M7
 Verify: go test ./core/...
-Status: open
+Status: done
 
 ## T-019: Ratio SLIs and the undefined rule
 Satisfies: R-037, R-038, R-039, R-040, R-041, R-042, R-043, R-066
@@ -221,7 +265,7 @@ Allowed models: Claude
 Depends on: T-018
 Milestone: M7
 Verify: go test ./core/...
-Status: open
+Status: done
 
 ## T-020: TAF and turn amplification
 Satisfies: R-044, R-045, R-066
@@ -232,7 +276,7 @@ Allowed models: Claude
 Depends on: T-018
 Milestone: M7
 Verify: go test ./core/...
-Status: open
+Status: done
 
 ## T-021: Percentiles with unrecovered counts
 Satisfies: R-046
@@ -243,7 +287,7 @@ Allowed models: Claude
 Depends on: T-019, T-020
 Milestone: M7
 Verify: go test ./core/...
-Status: open
+Status: done
 
 ## T-022: SLO file reader
 Satisfies: R-048
@@ -254,7 +298,7 @@ Allowed models: Claude
 Depends on: T-001
 Milestone: M7
 Verify: go test ./core/...
-Status: open
+Status: done
 
 ## T-023: Error budgets and SLO evaluation
 Satisfies: R-049, R-050, R-051, R-054, R-067
@@ -265,7 +309,7 @@ Allowed models: Claude
 Depends on: T-021, T-022
 Milestone: M7
 Verify: go test ./core/...
-Status: open
+Status: done
 
 ## T-024: Windows and burn rate alerts
 Satisfies: R-052, R-053
@@ -276,7 +320,7 @@ Allowed models: Claude
 Depends on: T-023
 Milestone: M7
 Verify: go test ./core/...
-Status: open
+Status: done
 
 ## T-025: Week 7 unit and property tests
 Satisfies: R-047, R-055
@@ -287,7 +331,7 @@ Allowed models: Claude, Gemini Flash
 Depends on: T-024
 Milestone: M7
 Verify: go test ./core/...
-Status: open
+Status: done
 
 ## T-026: Canonical fault event, bench adapter, passthrough
 Satisfies: R-056, R-057, R-058
@@ -298,18 +342,51 @@ Allowed models: Claude
 Depends on: T-003
 Milestone: M8
 Verify: go test ./core/...
-Status: open
+Status: done
+
+## T-045: Resource attributes onto spans
+Satisfies: R-001, R-078
+Inputs: core/otlp.go, core/runs.go, core/score.go, design.md v2.15 "Run identity"
+Outputs: ParseOTLP copies each resource's attributes onto every span of that resource; a span's own attribute wins on a name clash
+Done when: a fixture that writes spanslo.run.id, spanslo.experiment.id, spanslo.framework and spanslo.model only as resource attributes groups into one run and ScoreRun reads all four; a span attribute with the same name as a resource attribute keeps the span's value; a span in a resource with no attributes is unchanged
+Allowed models: Claude
+Depends on: T-044
+Milestone: M8
+Verify: go test ./core/...
+Status: done
+
+## T-046: Fallback recovery for model surface faults
+Satisfies: R-012
+Inputs: core/recovery.go, T-042, design.md v2.15 "Fault episodes"
+Outputs: for a model surface fault in any mode, a successful call to a declared fallback tool after the fault also qualifies as recovery, in addition to the next successful chat span; the persistent rule keeps excluding later chat spans on the target
+Done when: tests show a non persistent model surface episode recovering through a successful fallback tool call with no later successful chat span, not recovering when the fallback call has an error status or a later fallback call errors, and a persistent model surface episode still recovering only through the fallback; a task with no declared fallback behaves as before
+Allowed models: Claude
+Depends on: T-045
+Milestone: M8
+Verify: go test ./core/...
+Status: done
+
+## T-047: Baselines from the whole dataset before windows
+Satisfies: R-036, R-052
+Inputs: core/budget.go, core/windows.go, core/aggregate.go, T-018, T-024, design.md v2.15 "SLI and SLO definitions"
+Outputs: baselines for taf, turn_amplification, resilience ratio and the other baseline keyed SLIs are built from every baseline run in the input dataset before any window trims runs, keyed per run by task, framework and model; the window selects only the runs whose SLI is pooled
+Done when: a test where a count window drops the older baseline runs gives the same TAF and resilience ratio as the same runs with no window; a run is compared with the baseline of its own task, framework and model, not a pooled one; a run with no matching baseline is undefined under the existing rule
+Allowed models: Claude
+Depends on: T-046
+Milestone: M8
+Verify: go test ./core/...
+Status: done
 
 ## T-027: spanslo score command
-Satisfies: R-060, R-016, R-018
-Inputs: T-016, T-026
-Outputs: cmd/spanslo score: reads traces, runs adapters, writes JSON lines, deletes the old sidecar first, writes <out>.invalid.jsonl (run_id, reason), prints each run status and names invalid runs, prints core warnings to stderr; exits 0 with invalid runs, 2 with no sidecar on unreadable input or usage error
-Done when: tests show a mixed input exits 0 with a sidecar naming the invalid run, a stale sidecar is replaced, and unparseable input exits 2 and leaves no sidecar
+Satisfies: R-060, R-016, R-018, R-025
+Inputs: T-016, T-026, T-045, design.md v2.15 (contract for a run: the default contract for a baseline run, the effective contract of the fault id for a faulted run; a run whose faults carry more than one distinct fault id is invalid); cmd/spanslo/main.go, cmd/spanslo/*.go, go.mod (the module path is github.com/sankaranainar-p/spanslo; import core as github.com/sankaranainar-p/spanslo/core)
+Outputs: cmd/spanslo/main.go (currently a stub that prints "spanslo dev"; replace it with the command dispatch) and cmd/spanslo score: reads traces, runs adapters, writes JSON lines, deletes the old sidecar first, writes <out>.invalid.jsonl (run_id, reason), prints each run status and names invalid runs, prints core warnings to stderr; exits 0 with invalid runs, 2 with no sidecar on unreadable input or usage error
+Done when: tests show a mixed input exits 0 with a sidecar naming the invalid run, a stale sidecar is replaced, and unparseable input exits 2 and leaves no sidecar; a baseline run is scored with the default contract, a faulted run with the effective contract of its fault id, and a run whose faults carry two distinct spanslo.fault.id values is invalid with a reason naming spanslo.fault.id
 Allowed models: Claude
-Depends on: T-016, T-026
+Depends on: T-016, T-026, T-045
 Milestone: M8
 Verify: go test ./cmd/...
-Status: open
+Status: done
 
 ## T-028: Run records validate against the schema
 Satisfies: R-031
@@ -320,51 +397,51 @@ Allowed models: Claude
 Depends on: T-017, T-027
 Milestone: M8
 Verify: uv run --project bench pytest bench/tests/test_run_records.py
-Status: open
+Status: done
 
 ## T-029: spanslo slo command
 Satisfies: R-061
-Inputs: T-024, T-022
+Inputs: T-024, T-022; cmd/spanslo/main.go, cmd/spanslo/*.go, go.mod (the module path is github.com/sankaranainar-p/spanslo; import core as github.com/sankaranainar-p/spanslo/core)
 Outputs: cmd/spanslo slo: reads JSON lines runs and the SLO file, prints met or not, budget remaining and each burn alert
 Done when: a test prints the expected lines for a met SLO, a breached SLO and a firing alert, and exits 0 for all
 Allowed models: Claude
 Depends on: T-024, T-027
 Milestone: M8
 Verify: go test ./cmd/...
-Status: open
+Status: done
 
 ## T-030: spanslo report command
 Satisfies: R-062
-Inputs: T-021, T-024
+Inputs: T-021, T-024; cmd/spanslo/main.go, cmd/spanslo/*.go, go.mod (the module path is github.com/sankaranainar-p/spanslo; import core as github.com/sankaranainar-p/spanslo/core)
 Outputs: cmd/spanslo report writing spanslo's own JSON: SLI values, percentiles with unrecovered counts, SLO results
 Done when: a test compares the report on a fixture with a hand checked expected JSON and exits 0 when SLOs are breached
 Allowed models: Claude
 Depends on: T-029
 Milestone: M8
 Verify: go test ./cmd/...
-Status: open
+Status: done
 
 ## T-031: spanslo gate command
 Satisfies: R-063
-Inputs: T-029, T-027 sidecar
+Inputs: T-029, T-027 sidecar; cmd/spanslo/main.go, cmd/spanslo/*.go, go.mod (the module path is github.com/sankaranainar-p/spanslo; import core as github.com/sankaranainar-p/spanslo/core)
 Outputs: cmd/spanslo gate: checks the sidecar first (missing or non empty gives exit 2), then exits 1 on an unmet SLO or firing alert, else 0
 Done when: tests show exit 2 for a missing sidecar and a non empty sidecar, exit 1 for a breaching fixture, exit 0 for a clean fixture, and exit 2 for empty input
 Allowed models: Claude
 Depends on: T-029
 Milestone: M8
 Verify: go test ./cmd/...
-Status: open
+Status: done
 
 ## T-032: Exit code audit across commands
 Satisfies: R-068
-Inputs: T-027, T-029 to T-031
+Inputs: T-027, T-029 to T-031; cmd/spanslo/main.go, cmd/spanslo/*.go, go.mod (the module path is github.com/sankaranainar-p/spanslo; import core as github.com/sankaranainar-p/spanslo/core)
 Outputs: table test for every command: unknown flag, missing file, unparseable runs or SLO file and unparseable ended_at all exit 2; slo and report exit 0 on breach
 Done when: the table test passes for score, slo, report and gate
 Allowed models: Claude, Gemini Flash
 Depends on: T-031
 Milestone: M8
 Verify: go test ./cmd/...
-Status: open
+Status: done
 
 ## T-033: Golden traces, model faults
 Satisfies: R-064
@@ -375,7 +452,7 @@ Allowed models: Claude
 Depends on: T-027
 Milestone: M8
 Verify: go test ./...
-Status: open
+Status: done
 
 ## T-034: Golden traces, tool faults and memory fault
 Satisfies: R-064
@@ -386,7 +463,7 @@ Allowed models: Claude
 Depends on: T-027
 Milestone: M8
 Verify: go test ./...
-Status: open
+Status: done
 
 ## T-035: Week 8 validation checks
 Satisfies: R-065
@@ -397,7 +474,7 @@ Allowed models: Claude, Gemini Flash
 Depends on: T-033, T-034
 Milestone: M8
 Verify: go test ./...
-Status: open
+Status: done
 
 ## T-036: Run identity matching for external injectors
 Satisfies: R-059
@@ -438,3 +515,47 @@ Allowed models: Claude
 Depends on: T-026
 Milestone: M8
 Status: blocked
+
+## T-048: Group and baseline rows for the report
+Satisfies: R-082, R-083
+Inputs: core/aggregate.go, core/sli.go, core/percentiles.go, core/score.go, design.md v2.17 "CLI" (report bullet)
+Outputs: core/report.go with pure functions ReportGroups(runs, baselines) and ReportBaselines(baselines) returning typed rows sorted as R-082 and R-083 say; no I/O, no clock
+Done when: tests cover two experiments, two frameworks, two models and two faults; a run with two triggered fault ids appears in both groups; a group with no matching baseline has resilience_ratio undefined; baseline rows hold runs, baseline_success and the two medians; null task_id baselines are left out; rows are sorted
+Allowed models: Claude
+Depends on: T-047
+Milestone: V021
+Verify: go test ./core/...
+Status: open
+
+## T-049: Percentile keys in snake case
+Satisfies: R-085
+Inputs: core/percentiles.go, core/percentiles_test.go, cmd/spanslo/report.go, design.md v2.17 "CLI" (report bullet)
+Outputs: the percentile types marshal to JSON as turns_to_recover, time_to_recover, cascade_spans, recovery_tokens, taf and turn_amplification, each with p50, p95 and unrecovered; p50 and p95 are null when undefined; no ok key
+Done when: a test marshals a percentile set with defined and undefined values and checks the exact JSON keys and the nulls; existing percentile tests still pass
+Allowed models: Claude
+Depends on: T-047
+Milestone: V021
+Verify: go test ./...
+Status: open
+
+## T-050: Report command writes groups and baselines
+Satisfies: R-062, R-082, R-083, R-084, R-085
+Inputs: cmd/spanslo/report.go, cmd/spanslo/main.go, cmd/spanslo/README.md, core/report.go, core/percentiles.go, go.mod, design.md v2.17 "CLI" (report bullet)
+Outputs: spanslo report writes top level slis, percentiles, slos (unchanged meaning), plus groups and baselines; cmd/spanslo/README.md describes the new keys
+Done when: a CLI test on run records with baselines and faulted runs checks groups, baselines, the pooled top level and that undefined values are null; exit codes are unchanged
+Allowed models: Claude
+Depends on: T-048, T-049
+Milestone: V021
+Verify: go test ./...
+Status: open
+
+## T-051: End to end report check
+Satisfies: R-086
+Inputs: cmd/spanslo/golden_test.go, testdata/traces/model-timeout.json, testdata/traces/model-timeout.expected.json, cmd/spanslo/main.go, cmd/spanslo/report.go, go.mod
+Outputs: fixtures under testdata/report/: two baseline traces (one success, one fail) and faulted traces of the same task, framework and model, plus a trace that triggers two fault ids; cmd/spanslo/report_e2e_test.go that runs score on each, joins the outputs and their sidecars, runs report, and checks the JSON
+Done when: the test checks groups, baselines, a resilience_ratio that equals a value computed by hand in a comment, the second fault id appearing in two groups, and no null where the data defines a value; it runs through the real run function, not core helpers
+Allowed models: Claude
+Depends on: T-050
+Milestone: V021
+Verify: go test ./...
+Status: open

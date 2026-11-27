@@ -14,4 +14,6 @@ keywords:
   - reliability
   - slo
   - benchmark
-# Add version, date-released and doi when v0.2.0 is tagged and archived.
+version: 0.2.0
+date-released: 2026-11-26
+doi: 10.5281/zenodo.24552335

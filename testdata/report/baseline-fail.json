@@ -1,0 +1,9 @@
+{"resourceSpans":[{"resource":{"attributes":[
+  {"key":"spanslo.run.id","value":{"stringValue":"baseline-fail"}},
+  {"key":"spanslo.experiment.id","value":{"stringValue":"e2e"}},
+  {"key":"spanslo.framework","value":{"stringValue":"fw"}},
+  {"key":"spanslo.model","value":{"stringValue":"m"}}]},
+  "scopeSpans":[{"spans":[
+{"traceId":"baseline-fail","spanId":"r","name":"agent","startTimeUnixNano":"1700000000000000000","endTimeUnixNano":"1700000005000000000","attributes":[{"key":"gen_ai.operation.name","value":{"stringValue":"invoke_agent"}},{"key":"spanslo.mode","value":{"stringValue":"none"}},{"key":"spanslo.baseline","value":{"boolValue":true}},{"key":"spanslo.task.id","value":{"stringValue":"t1"}}],"events":[{"name":"gen_ai.evaluation.result","timeUnixNano":"1700000004900000000","attributes":[{"key":"gen_ai.evaluation.name","value":{"stringValue":"spanslo.task_success"}},{"key":"gen_ai.evaluation.score.value","value":{"doubleValue":0.0}},{"key":"gen_ai.evaluation.score.label","value":{"stringValue":"fail"}}]}]},
+{"traceId":"baseline-fail","spanId":"c1","name":"chat","startTimeUnixNano":"1700000000100000000","endTimeUnixNano":"1700000000600000000","attributes":[{"key":"gen_ai.operation.name","value":{"stringValue":"chat"}},{"key":"gen_ai.usage.input_tokens","value":{"intValue":"150"}},{"key":"gen_ai.usage.output_tokens","value":{"intValue":"50"}}]}
+  ]}]}]}

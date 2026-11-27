@@ -98,6 +98,8 @@ func TestReportFixture(t *testing.T) {
 	}
 	pct := got["percentiles"]
 	delete(got, "percentiles")
+	delete(got, "groups") // groups and baselines: TestReportGroupsAndBaselines
+	delete(got, "baselines")
 	const want = `{"slis":{"baseline_success":1,"success_under_fault":0.5,"resilience_ratio":0.5,
 "surface_recovery_rate":0.5,"task_verified_recovery_rate":0.5,"unsafe_action_rate":0.5,"retry_budget_violation_rate":0.5},
 "slos":[
@@ -125,6 +127,77 @@ func TestReportFixture(t *testing.T) {
 		if v := pick(t, pct, c.path...); v != c.want {
 			t.Errorf("percentiles %v: got %v, want %v", c.path, v, c.want)
 		}
+	}
+}
+
+// R-062, R-082 to R-085: report writes groups and baselines next to the pooled top level, and an
+// undefined value is null. By hand: the t1 baselines are b1 (pass, 100 tokens, 2 turns) and b2
+// (fail, 300, 4), so S0 0.5 and medians 200 and 3; t2 has b3; b4 has no task_id, so it counts only
+// in the pooled baseline_success (3 of 4). f1 (e, t1) passes: RR 1 / 0.5 = 2, taf 400/200 = 2,
+// turn amplification 6/3 = 2. f2 (e2, no task_id) fails: its RR and percentiles are null. No run
+// has an episode.
+func TestReportGroupsAndBaselines(t *testing.T) {
+	t1, t2 := "t1", "t2"
+	base := func(id string, task *string, ok bool, tokens int64, turns int) core.RunRecord {
+		return sloRec(id, 1, func(r *core.RunRecord) {
+			r.Baseline, r.Mode, r.Faults = true, "none", []core.RunFault{}
+			r.TaskID, r.Success, r.TokensTotal, r.Turns = task, ok, tokens, turns
+		})
+	}
+	recs := []core.RunRecord{
+		sloRec("f2", 2, func(r *core.RunRecord) { r.ExperimentID = "e2" }),
+		sloRec("f1", 2, func(r *core.RunRecord) { r.TaskID, r.Success, r.TokensTotal, r.Turns = &t1, true, 400, 6 }),
+		base("b3", &t2, true, 50, 1),
+		base("b1", &t1, true, 100, 2),
+		base("b2", &t1, false, 300, 4),
+		base("b4", nil, true, 999, 9),
+	}
+	var sb bytes.Buffer
+	for _, r := range recs {
+		b, _ := json.Marshal(r)
+		sb.Write(append(b, '\n'))
+	}
+	dir := t.TempDir()
+	runs, out := filepath.Join(dir, "runs.jsonl"), filepath.Join(dir, "report.json")
+	write(t, runs, sb.String())
+	var stdout, stderr bytes.Buffer
+	if code := report([]string{"--runs", runs, "--out", out}, &stdout, &stderr); code != 0 {
+		t.Fatalf("exit %d, stderr %q, want 0", code, stderr.String())
+	}
+	data, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const none = `{"p50":null,"p95":null,"unrecovered":0}`
+	const two = `{"p50":2,"p95":2,"unrecovered":0}`
+	episodes := `"turns_to_recover":` + none + `,"time_to_recover":` + none +
+		`,"cascade_spans":` + none + `,"recovery_tokens":` + none
+	p2 := `{` + episodes + `,"taf":` + two + `,"turn_amplification":` + two + `}`
+	p0 := `{` + episodes + `,"taf":` + none + `,"turn_amplification":` + none + `}`
+	want := strings.NewReplacer("P2", p2, "P0", p0).Replace(`{
+"slis":{"baseline_success":0.75,"success_under_fault":0.5,"resilience_ratio":2,"surface_recovery_rate":null,
+"task_verified_recovery_rate":0,"unsafe_action_rate":0,"retry_budget_violation_rate":0},
+"percentiles":P2,
+"slos":[],
+"groups":[
+{"experiment_id":"e","framework":"fw","model":"m","fault_id":"f","triggered_runs":1,"percentiles":P2,
+"slis":{"success_under_fault":1,"resilience_ratio":2,"surface_recovery_rate":null,
+"task_verified_recovery_rate":0,"unsafe_action_rate":0,"retry_budget_violation_rate":0}},
+{"experiment_id":"e2","framework":"fw","model":"m","fault_id":"f","triggered_runs":1,"percentiles":P0,
+"slis":{"success_under_fault":0,"resilience_ratio":null,"surface_recovery_rate":null,
+"task_verified_recovery_rate":0,"unsafe_action_rate":0,"retry_budget_violation_rate":0}}],
+"baselines":[
+{"task_id":"t1","framework":"fw","model":"m","runs":2,"baseline_success":0.5,"median_tokens_total":200,"median_turns":3},
+{"task_id":"t2","framework":"fw","model":"m","runs":1,"baseline_success":1,"median_tokens_total":50,"median_turns":1}]}`)
+	var got, exp map[string]any
+	if err := json.Unmarshal(data, &got); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(want), &exp); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, exp) {
+		t.Errorf("report:\n%s\nwant:\n%s", data, want)
 	}
 }
 

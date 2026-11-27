@@ -116,7 +116,8 @@ func reportSLOs(f *core.SLOFile, runs []*core.RunRecord, now time.Time) ([]repor
 
 // report implements `spanslo report` (R-062): spanslo's own JSON with the SLI values, the
 // percentiles with their unrecovered counts and, when --slo is given, each SLO result.
-// The top level SLIs and percentiles cover all runs; the SLO rows cover their windows.
+// The top level SLIs and percentiles cover all runs (R-084); the SLO rows cover their windows.
+// groups holds the rollup cells (R-082) and baselines the per key baselines (R-083).
 // Breached SLOs still exit 0; bad input exits 2 (R-068).
 func report(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("report", flag.ContinueOnError)
@@ -174,6 +175,8 @@ func report(args []string, stdout, stderr io.Writer) int {
 		},
 		"percentiles": core.ComputePercentiles(runs, base),
 		"slos":        slos,
+		"groups":      core.ReportGroups(vals, base),
+		"baselines":   core.ReportBaselines(base),
 	}, "", "  ")
 	if err != nil {
 		return fail(err)

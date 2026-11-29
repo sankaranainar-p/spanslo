@@ -4,7 +4,8 @@ name: spanslo
 commands:
   build: go build ./...
   test: go vet ./... && go test ./... && (cd bench && uv run pytest && uv run ruff check)
-  smoke: go vet ./... && go test -count=1 ./...
+  smoke: go vet ./... && go test -count=1 ./... && sh scripts/smoke.sh
+  audit_tests: go test -count=1 -v ./... 2>&1 | grep -E '^[[:space:]]*--- (PASS|FAIL|SKIP)'
   run: ""          # copied from the template; no app to run
 
 has_ui: false      # true: Playwright browser flows. false: scripted smoke test.

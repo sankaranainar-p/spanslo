@@ -525,7 +525,7 @@ Allowed models: Claude
 Depends on: T-047
 Milestone: V021
 Verify: go test ./core/...
-Status: open
+Status: done
 
 ## T-049: Percentile keys in snake case
 Satisfies: R-085
@@ -536,7 +536,7 @@ Allowed models: Claude
 Depends on: T-047
 Milestone: V021
 Verify: go test ./...
-Status: open
+Status: done
 
 ## T-050: Report command writes groups and baselines
 Satisfies: R-062, R-082, R-083, R-084, R-085
@@ -547,7 +547,7 @@ Allowed models: Claude
 Depends on: T-048, T-049
 Milestone: V021
 Verify: go test ./...
-Status: open
+Status: done
 
 ## T-051: End to end report check
 Satisfies: R-086
@@ -558,4 +558,4 @@ Allowed models: Claude
 Depends on: T-050
 Milestone: V021
 Verify: go test ./...
-Status: open
+Status: done

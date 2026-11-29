@@ -7,6 +7,10 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 ### Added
 - `report` has `groups` (per experiment, framework, model and fault) and `baselines` (per task, framework and model).
 
+### Known limits
+- `gate` exits 0 when every SLO is undefined (open question OQ-3).
+- An unknown flag before `--out` in `score` leaves an old sidecar (OQ-4).
+
 ### Changed
 - Report percentile keys are snake case (`turns_to_recover`, `p50`, `p95`, `unrecovered`). Undefined values are `null`. Before, they were Go field names, with an `OK` flag.
 

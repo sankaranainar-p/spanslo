@@ -10,7 +10,7 @@ spanslo scores how well AI agents survive injected faults, using standard OpenTe
 
 It measures. It does not inject faults into other people's systems, and it does not govern agents.
 
-**Status: v0.2.0, first scoring release.** The Go core and the offline CLI (`score`, `slo`, `report`, `gate`) work end to end on recorded OTLP JSON traces. The spec is frozen at tag `v0.1.1-spec`. Output formats can still change before 1.0. There are no benchmark results yet.
+**Status: v0.2.1.** The Go core and the offline CLI (`score`, `slo`, `report`, `gate`) work end to end on recorded OTLP JSON traces. The spec is frozen at tag `v0.1.1-spec`. Output formats can still change before 1.0. There are no benchmark results yet.
 
 ## What it does
 
@@ -87,7 +87,8 @@ Needs Go 1.27 and [uv](https://docs.astral.sh/uv/) with Python 3.12.
 ## Limits
 
 - Interfaces and output formats can change before 1.0.
-- `report` pools all runs. It does not group by experiment, framework, model or fault yet. `baseline_success` and `resilience_ratio` are null unless the data has baseline runs.
+- The top level of `report` pools all runs. Per experiment, framework, model and fault results are in `groups`, and per task baselines in `baselines`. `baseline_success` and `resilience_ratio` are `null` unless the data has baseline runs.
+- `gate` exits 0 when every SLO is undefined (no data). Check that your runs file has the baselines your SLOs need.
 - Duplicate JSON object keys keep the last value. RFC 8785 says to reject them.
 - Output is spanslo's own JSON. Other report formats come later.
 - Runs are read from JSON lines. Parquet is deferred.

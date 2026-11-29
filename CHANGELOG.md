@@ -4,6 +4,8 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-29
+
 ### Added
 - `report` has `groups` (per experiment, framework, model and fault) and `baselines` (per task, framework and model).
 

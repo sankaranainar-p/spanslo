@@ -1,6 +1,9 @@
 package core
 
-import "slices"
+import (
+	"encoding/json"
+	"slices"
+)
 
 // Percentiles is p50 and p95 of one SLI, reported with the count of unrecovered episodes
 // (R-046). OK is false when no value is left: the percentiles are undefined (R-066).
@@ -8,6 +11,20 @@ type Percentiles struct {
 	P50, P95    float64
 	OK          bool
 	Unrecovered int
+}
+
+// MarshalJSON writes the report form of one percentile object: p50 and p95 are null, never 0,
+// when they are undefined, and there is no ok key (R-085, R-066).
+func (p Percentiles) MarshalJSON() ([]byte, error) {
+	out := struct {
+		P50         *float64 `json:"p50"`
+		P95         *float64 `json:"p95"`
+		Unrecovered int      `json:"unrecovered"`
+	}{Unrecovered: p.Unrecovered}
+	if p.OK {
+		out.P50, out.P95 = &p.P50, &p.P95
+	}
+	return json.Marshal(out)
 }
 
 // percentile is the linear interpolation percentile p (0 to 1) of sorted values; at 0.5 it
@@ -34,10 +51,22 @@ func summarize(vals []float64, unrecovered int) Percentiles {
 }
 
 // SLIPercentiles holds the percentiles of the four episode SLIs and of taf and
-// turn_amplification. Every field carries the same unrecovered episode count.
+// turn_amplification. Every field carries the same unrecovered episode count; the JSON form
+// writes it as 0 for taf and turn_amplification (R-085).
 type SLIPercentiles struct {
-	TurnsToRecover, TimeToRecoverMS, CascadeSpans, RecoveryTokens Percentiles
-	TAF, TurnAmplification                                        Percentiles
+	TurnsToRecover    Percentiles `json:"turns_to_recover"`
+	TimeToRecoverMS   Percentiles `json:"time_to_recover"`
+	CascadeSpans      Percentiles `json:"cascade_spans"`
+	RecoveryTokens    Percentiles `json:"recovery_tokens"`
+	TAF               Percentiles `json:"taf"`
+	TurnAmplification Percentiles `json:"turn_amplification"`
+}
+
+// MarshalJSON writes unrecovered as 0 for taf and turn_amplification, which are per run (R-085).
+func (s SLIPercentiles) MarshalJSON() ([]byte, error) {
+	s.TAF.Unrecovered, s.TurnAmplification.Unrecovered = 0, 0
+	type plain SLIPercentiles // drops this method, so Marshal does not recurse
+	return json.Marshal(plain(s))
 }
 
 // ComputePercentiles reports p50 and p95 over the triggered runs (R-035, R-046). Unrecovered

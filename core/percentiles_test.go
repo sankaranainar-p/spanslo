@@ -1,6 +1,9 @@
 package core
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 // R-046: unrecovered episodes are absent from the percentiles and counted in Unrecovered.
 // The t1 baselines have median tokens 10 and median turns 2. r1 and r2 are triggered; r1 has an
@@ -52,5 +55,26 @@ func TestComputePercentilesUndefined(t *testing.T) {
 	}
 	if got := ComputePercentiles(nil, nil); got != (SLIPercentiles{}) {
 		t.Errorf("no runs: got %+v", got)
+	}
+}
+
+// R-085: snake case keys, p50 and p95 null when undefined, a defined 0 stays 0, no ok key, and
+// unrecovered is 0 for taf and turn_amplification.
+func TestSLIPercentilesJSON(t *testing.T) {
+	def := Percentiles{P50: 2, P95: 2.5, OK: true, Unrecovered: 3}
+	zero := Percentiles{OK: true, Unrecovered: 3}
+	undef := Percentiles{Unrecovered: 3}
+	b, err := json.Marshal(SLIPercentiles{def, undef, zero, undef, def, undef})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = `{"turns_to_recover":{"p50":2,"p95":2.5,"unrecovered":3},` +
+		`"time_to_recover":{"p50":null,"p95":null,"unrecovered":3},` +
+		`"cascade_spans":{"p50":0,"p95":0,"unrecovered":3},` +
+		`"recovery_tokens":{"p50":null,"p95":null,"unrecovered":3},` +
+		`"taf":{"p50":2,"p95":2.5,"unrecovered":0},` +
+		`"turn_amplification":{"p50":null,"p95":null,"unrecovered":0}}`
+	if string(b) != want {
+		t.Errorf("got  %s\nwant %s", b, want)
 	}
 }

@@ -449,7 +449,7 @@ Resilience ratio has no error budget: `spanslo_error_budget_remaining` and `span
 ```bash
 spanslo score  --traces out/traces.jsonl --catalog catalog/ --out runs.jsonl
 spanslo slo    --runs runs.jsonl --slo slo.yaml
-spanslo report --runs runs.jsonl --out report.json
+spanslo report --runs runs.jsonl --out report.json [--slo slo.yaml]
 spanslo gate   --runs runs.jsonl --slo slo.yaml   # exit 1 on breach, for CI
 ```
 

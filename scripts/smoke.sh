@@ -8,15 +8,22 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 fail=0
 
-# step NAME WANT_EXIT COMMAND...: run, show the command, up to 40 lines of stdout, stderr, exit code.
+# step NAME WANT_EXIT COMMAND...: run, show the command, up to 12 lines of stdout, stderr, exit code.
 step() {
   name=$1; want=$2; shift 2
   echo "\$ $*"
   "$@" > "$tmp/out.txt" 2> "$tmp/err.txt"
   got=$?
-  head -40 "$tmp/out.txt" | sed 's/^/  | /'
+  head -12 "$tmp/out.txt" | sed 's/^/  | /'
   sed 's/^/  ! /' "$tmp/err.txt"
   if [ "$got" = "$want" ]; then echo "ok   $name (exit $got)"; else echo "FAIL $name: exit $got, want $want"; fail=1; fi
+}
+# qstep NAME WANT_EXIT COMMAND...: like step, but prints only the ok or FAIL line (and the output on FAIL).
+qstep() {
+  name=$1; want=$2; shift 2
+  "$@" > "$tmp/out.txt" 2> "$tmp/err.txt"
+  got=$?
+  if [ "$got" = "$want" ]; then echo "ok   $name (exit $got)"; else echo "FAIL $name: exit $got, want $want"; cat "$tmp/out.txt" "$tmp/err.txt"; fail=1; fi
 }
 # expect NAME COMMAND...: ok when the command succeeds.
 expect() {
@@ -33,7 +40,7 @@ SLO=spec/examples/slo/valid/design-example.yaml
 : > "$tmp/all.jsonl.invalid.jsonl"
 for f in testdata/traces/*.json; do
   case "$f" in *.expected.json) continue ;; esac
-  step "score $f" 0 "$S" score -traces "$f" -catalog catalog -out "$tmp/one.jsonl"
+  qstep "score $f" 0 "$S" score -traces "$f" -catalog catalog -out "$tmp/one.jsonl"
   cat "$tmp/one.jsonl" >> "$tmp/all.jsonl"
   cat "$tmp/one.jsonl.invalid.jsonl" >> "$tmp/all.jsonl.invalid.jsonl"
 done
@@ -73,7 +80,7 @@ step "gate, runs file unparseable" 2 "$S" gate -runs "$tmp/garbage.jsonl" -slo "
 : > "$tmp/rep.jsonl"
 : > "$tmp/rep.jsonl.invalid.jsonl"
 for n in baseline-pass baseline-fail timeout-pass timeout-pass-2 timeout-fail; do
-  step "score testdata/report/$n.json" 0 "$S" score -traces "testdata/report/$n.json" -catalog catalog -out "$tmp/one.jsonl"
+  qstep "score testdata/report/$n.json" 0 "$S" score -traces "testdata/report/$n.json" -catalog catalog -out "$tmp/one.jsonl"
   cat "$tmp/one.jsonl" >> "$tmp/rep.jsonl"
   cat "$tmp/one.jsonl.invalid.jsonl" >> "$tmp/rep.jsonl.invalid.jsonl"
 done
